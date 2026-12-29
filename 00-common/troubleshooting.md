@@ -78,3 +78,11 @@ V5.1 在满功能桌面工作站上同时用了下面四项，用来稳住刷新
 - **纯 HTTP**：`http://api.day.app` 支持 80 端口的纯 HTTP。填写推送地址时，把 Bark 默认的 `https://` 改成 `http://`。ESP8266 侧只接受以 `http://` 开头的地址。
 - **路径段，不是查询参数**：Bark 读取的是路径 `/Key/标题/正文`。把实时温湿度拼进路径，通知正文才会显示当前温度和湿度。使用 `?msg=` 这类查询参数时，正文不会按预期出现在通知里。
 - **示例格式**：`http://api.day.app/你的Key/ESP8266_Dry_Alert`。把 `你的Key` 换成 Bark App 里显示的设备 Key。
+
+## 相关速查
+
+- [NodeMCU ESP8266 引脚速查](./boards/esp8266-nodemcu.md)
+- [DHT11 引脚与接线](./components/dht11.md)
+- [0.96 寸 OLED SSD1306](./components/oled-ssd1306.md)
+- [面包板与电阻色环](./breadboard-and-resistors.md)
+- [MicroPython 调试速查](./micropython-cheatsheet.md)

@@ -37,3 +37,10 @@ DHT11 用于测量环境温度与相对湿度。MicroPython 内置 `dht` 模块�
 - 读数失败或 `OSError`：先查上拉、DATA 脚位、供电是否为 3.3V。
 - 数值跳变：确认采样间隔 ≥ 2 秒，传感器远离热源与出风口。
 - 3 脚模块仍读不到：核对该模块 DATA 脚是否接到程序里的 GPIO。
+
+## 相关速查
+
+- [NodeMCU ESP8266 引脚速查](../boards/esp8266-nodemcu.md)
+- [面包板与电阻色环](../breadboard-and-resistors.md)
+- [通用排错指南](../troubleshooting.md)
+- [项目 01：室内外联网气象站](../../01-esp8266-weather-station/README.md)
