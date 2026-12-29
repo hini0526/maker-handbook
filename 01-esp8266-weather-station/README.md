@@ -34,6 +34,21 @@ V5.1 实测效果见第 5 节。OLED 第 1 页显示电子宠物表情与室内�
 | 杜邦线 | 公对公 / 公对母 | 若干 | 按实际走线准备 |
 | USB 线 | Micro-USB | 1 | 供电与烧录 |
 
+### BOM 物料清单与参考预算
+
+下表单价为国内电商常见区间估价，会随店铺与运费浮动，仅供备料参考。整套大约 **20–30 元**。400 孔面包板即可完成本项目；上方清单中的 830 孔同样可用。
+
+| 名称 | 规格 / 型号 | 数量 | 参考单价 |
+| --- | --- | --- | --- |
+| NodeMCU | ESP8266，CP2102 USB 转串口 | 1 | 8–15 元 |
+| OLED 显示屏 | 0.96 寸 I2C，SSD1306，128×64 | 1 | 6–12 元 |
+| 温湿度传感器 | DHT11，4 针裸片 | 1 | 2–4 元 |
+| 上拉电阻 | 10kΩ | 1 | 0.1–0.5 元 |
+| 面包板 | 400 孔 | 1 | 3–6 元 |
+| 杜邦线 | 公对公 / 公对母 | 若干 | 3–6 元 |
+| 数据线 | Micro-USB | 1 | 3–6 元 |
+| **合计** | 同一套硬件从 V1 用到 V5.1 | — | **约 20–30 元** |
+
 ## 3. 引脚接线表与原理图
 
 全部外设统一使用 **3.3V**。OLED 走 I2C：`D1` 为 SCL，`D2` 为 SDA。DHT11 的 DATA 接到 `D5`。V4 与 V5.1 完全复用同一套硬件接线与下方 `schematic.png`，无需改线。
@@ -142,6 +157,18 @@ V5.1 由 [`code/v5_desk_station/`](./code/v5_desk_station/) 下 5 个文件组�
 
 建议按 V1 → V2 → V3 → V4 → V5.1 顺序验证：V1 确认 OLED 与 DHT11 接线，V2 确认按键与显示逻辑，V3 再配置网络，V4 部署双文件面板，V5.1 最后部署五文件桌面工作站。
 
+### V1 → V5.1 版本演进与选型对照
+
+| 版本 | 功能 | 文件数量 | 适合人群 |
+| --- | --- | --- | --- |
+| V1 | 最小室内监视器：DHT11 + OLED 显示温湿度 | 1 | 第一次点亮屏幕和传感器 |
+| V2 | 折线图、极值统计、FLASH 翻页、低湿提醒 | 1 | 想练按键交互与多页显示 |
+| V3 | 2.4GHz Wi-Fi、NTP 校时、室外天气与开窗 / 加湿建议 | 1 | 准备让板子联网 |
+| V4 | 手机局域网 Web 面板、Flash 历史曲线、远程熄屏、在线调阈值 | 2 | 想用手机查看和控制 |
+| V5.1 | 桌面工作站：4 页 OLED、AP 配网、夜间熄屏、总控台、Bark 推送 | 5 | 想在同一套接线上跑满功能 |
+
+硬件接线从 V1 到 V5.1 保持不变。先用文件少的版本确认硬件，再升级到文件更多的版本。
+
 ### V4：手机局域网 Web 监控面板（Flash 历史曲线 + 远程熄屏 + 在线调阈值）
 
 V4 不改接线。板子连上 2.4GHz Wi-Fi 后，在局域网内用手机打开面板即可查看室内外温湿度、调节低湿阈值，并控制 OLED 与蓝灯。
@@ -164,6 +191,28 @@ V3 / V4 保存为 `main.py` 之前，务必先填好 2.4GHz Wi-Fi 与城市经�
 ### V5.1：满血桌面智能工作站（All-in-One，160MHz 超频模块化版）
 
 V5.1 完全复用同一套硬件接线与 `schematic.png`。程序启动时执行 `machine.freq(160000000)`，把 ESP8266 主频提到 160MHz；代码按职责拆成多个小模块，避免单文件过大导致编译阶段 `MemoryError`。
+
+#### V5.1 系统架构
+
+```mermaid
+flowchart LR
+  DHT11["DHT11 温湿度"]
+  FLASH["FLASH 键 GPIO0"]
+  ESP["ESP8266 160MHz 模块化调度"]
+  OLED["OLED 4 页显示"]
+  STORE["Flash 持久化"]
+  WEB["局域网 Web 控制台"]
+  BARK["iPhone Bark APNs 推送"]
+
+  DHT11 --> ESP
+  FLASH --> ESP
+  ESP --> OLED
+  ESP --> STORE
+  ESP --> WEB
+  ESP --> BARK
+```
+
+数据流：DHT11 采样与 FLASH 键输入进入 ESP8266；主程序以 160MHz 做模块化调度后，分别送到 OLED 四页显示、Flash 中的 `config.json` / `history.csv`、局域网 Web 控制台，以及湿度过低时的 iPhone Bark 推送。
 
 全部功能：
 
@@ -217,4 +266,4 @@ V5.1 保存为 `main.py` 之前，确认板上已有 `net.py`、`ui.py`、`setup
 7. **Bark 推送发不出去，或通知正文没有温湿度**  
    ESP8266 侧使用纯 HTTP 的 `http://api.day.app/...`，并把标题、正文放在路径段里。详见 [通用排错指南](../00-common/troubleshooting.md)。
 
-更多通用说明见 [通用排错指南](../00-common/troubleshooting.md) 与 [DHT11 速查卡](../00-common/components/dht11.md)。
+更多通用说明见 [通用排错指南](../00-common/troubleshooting.md)、[DHT11 速查卡](../00-common/components/dht11.md)、[NodeMCU 引脚速查](../00-common/boards/esp8266-nodemcu.md)、[OLED 速查卡](../00-common/components/oled-ssd1306.md)、[面包板与电阻色环](../00-common/breadboard-and-resistors.md) 与 [MicroPython 调试速查](../00-common/micropython-cheatsheet.md)。
