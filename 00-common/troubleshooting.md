@@ -57,3 +57,24 @@ NodeMCU 板上虽有 `VIN` / `5V` 脚，外设信号与上拉仍应使用 `3V3`�
 - **现象**：Thonny 无法停止当前脚本，提示 `TimeoutError: Backend did not respond in time` 或 `Could not interrupt current process`。
 - **根因**：串口被板子上仍在跑的旧死循环占住，Thonny 发不出中断。
 - **解法**：拔插 USB，或按 **RST** 做硬复位，然后多次点击 **Stop/Restart**，直到 Shell 出现 `>>>`。调试阶段建议先删除会开机自启的 `main.py`，确认新程序稳定后再写回。
+
+## 9. ESP8266 单文件大于约 10 KB，编译阶段直接报 `MemoryError:`
+
+- **现象**：V5 / V5.1 把全部功能写进一个超过约 10 KB 的 `.py` 后，编译阶段直接报 `MemoryError:`。即便跳过 Thonny `%Run -c`，改为直接 `import`，同样会在编译时爆内存。
+- **根因**：MicroPython 片上 AST 编译器会一次把整份文件的语法树放进约 30 KB RAM。文件一大，还没开始跑主循环，内存就已经用尽。
+- **解法**：按职责拆成多个 3–5 KB 小模块，例如 `net.py`、`ui.py`、`setup.py` 与主程序。每次 `import` 后立即 `gc.collect()`。AP 配网做成仅在断网时按需加载 `setup.py`。项目 01 的 V5.1 按此方式部署 `v5_desk_station/` 下 5 个文件；实测满功能运行时仍剩余 **16.8 KB Free RAM**。
+
+## 10. ESP8266 性能优化四件套
+
+V5.1 在满功能桌面工作站上同时用了下面四项，用来稳住刷新、联网和剩余内存：
+
+1. **160MHz 满血主频**：启动时执行 `machine.freq(160000000)`，解锁 ESP8266 的 160MHz 主频。
+2. **OLED 脏标记按需重绘**：只有温湿度、时间、页面、番茄钟等状态变化时才刷新屏幕，减少无必要的 SoftI2C 全屏刷新。
+3. **HTTP 与 Wi-Fi 自愈**：主循环每轮最多排空 3 个并发 HTTP 连接；每 30 秒做一次非阻塞 Wi-Fi 断线自愈。
+4. **行情走纯 HTTP，并收紧超时**：BTC / ETH 使用 `data-api.binance.vision`，失败再切 `www.okx.com` 主备；走 80 端口纯 HTTP，避免 HTTPS / TLS 吃光内存，超时收到 3 秒。
+
+## 11. iPhone Bark 推送避坑
+
+- **纯 HTTP**：`http://api.day.app` 支持 80 端口的纯 HTTP。填写推送地址时，把 Bark 默认的 `https://` 改成 `http://`。ESP8266 侧只接受以 `http://` 开头的地址。
+- **路径段，不是查询参数**：Bark 读取的是路径 `/Key/标题/正文`。把实时温湿度拼进路径，通知正文才会显示当前温度和湿度。使用 `?msg=` 这类查询参数时，正文不会按预期出现在通知里。
+- **示例格式**：`http://api.day.app/你的Key/ESP8266_Dry_Alert`。把 `你的Key` 换成 Bark App 里显示的设备 Key。
