@@ -1,10 +1,10 @@
 # 室内外联网气象站
 
-基于 NodeMCU ESP8266 的室内外气象站：DHT11 采集室内温湿度，0.96" OLED 显示结果；V3 再通过 2.4GHz Wi-Fi 拉取室外天气，并给出开窗或加湿建议。V4 在同一套硬件上增加手机局域网 Web 监控面板。
+基于 NodeMCU ESP8266 的室内外气象站：DHT11 采集室内温湿度，0.96" OLED 显示结果；V3 再通过 2.4GHz Wi-Fi 拉取室外天气，并给出开窗或加湿建议。V4 在同一套硬件上增加手机局域网 Web 监控面板。V5.1 升级为满血桌面智能工作站（All-in-One），继续复用同一套接线与 `schematic.png`。
 
 ## 1. 成品效果与项目简介
 
-面包板上完成接线后，OLED 可显示室内温度与湿度。V1 为最小监视器，V2 增加折线图与按键翻页，V3 接入网络后同时显示室内外数据与时间。V4 继续复用同一套接线与原理图，用手机浏览器打开局域网面板，查看实时数据、Flash 历史曲线，并远程控制屏幕与低湿提醒。
+面包板上完成接线后，OLED 可显示室内温度与湿度。V1 为最小监视器，V2 增加折线图与按键翻页，V3 接入网络后同时显示室内外数据与时间。V4 继续复用同一套接线与原理图，用手机浏览器打开局域网面板，查看实时数据、Flash 历史曲线，并远程控制屏幕与低湿提醒。V5.1 在同一套硬件上做成桌面工作站：4 页 OLED、AP 热点配网、夜间熄屏、手机总控台，以及 iPhone Bark 低湿远程推送。
 
 V1 点亮后，OLED 显示室内温度与湿度：
 
@@ -18,7 +18,9 @@ V4 手机局域网面板实测效果：室内 `27°C` / `17%`，室外 `-1°C` /
 
 ![V4 手机局域网 Web 监控面板](./photos/v4_web_panel.jpg)
 
-本项目使用 MicroPython，适合作为 ESP8266 入门后的第一个完整作品：先点亮本地传感器，再逐步加上交互、联网与手机面板。
+V5.1 实测效果见第 5 节。OLED 第 1 页显示电子宠物表情与室内温湿度，第 4 页显示 BTC / ETH 行情；手机总控台可查看 Free RAM、Uptime 与历史曲线；低湿时 iPhone Bark 会弹出带实时温湿度的通知。
+
+本项目使用 MicroPython，适合作为 ESP8266 入门后的第一个完整作品：先点亮本地传感器，再逐步加上交互、联网、手机面板与桌面工作站。
 
 ## 2. 硬件清单（BOM）
 
@@ -34,7 +36,7 @@ V4 手机局域网面板实测效果：室内 `27°C` / `17%`，室外 `-1°C` /
 
 ## 3. 引脚接线表与原理图
 
-全部外设统一使用 **3.3V**。OLED 走 I2C：`D1` 为 SCL，`D2` 为 SDA。DHT11 的 DATA 接到 `D5`。V4 完全复用同一套硬件接线与下方 `schematic.png`，无需改线。
+全部外设统一使用 **3.3V**。OLED 走 I2C：`D1` 为 SCL，`D2` 为 SDA。DHT11 的 DATA 接到 `D5`。V4 与 V5.1 完全复用同一套硬件接线与下方 `schematic.png`，无需改线。
 
 ### OLED（SSD1306）
 
@@ -61,7 +63,7 @@ V4 手机局域网面板实测效果：室内 `27°C` / `17%`，室外 `-1°C` /
 
 | 资源 | 引脚 | 用途 |
 | --- | --- | --- |
-| FLASH 按键 | GPIO0 | V2 短按翻页、长按复位统计；V3 短按刷新室外天气；V4 短按切换 OLED 熄屏 / 点亮。上电或复位时不要按住 |
+| FLASH 按键 | GPIO0 | V2 短按翻页、长按复位统计；V3 短按刷新室外天气；V4 短按切换 OLED 熄屏 / 点亮；V5.1 短按切换 4 页 OLED，长按约 1.2 秒触发当前页动作。上电或复位时不要按住 |
 | 蓝色 LED | GPIO2 | 湿度过低时闪烁；低电平点亮 |
 
 ![接线原理图](./schematic.png)
@@ -106,7 +108,29 @@ V4 由两个文件组成，都要放到板子根目录：
 4. 在 Thonny 中运行 `v4_web_dashboard.py`。串口会打印面板地址，形如 `Web Panel: http://192.168.x.x`。手机连上同一局域网后，用浏览器打开该地址。
 5. 调试通过后，可把 `v4_web_dashboard.py` 另存为板上的 `main.py`，上电即可自启。`index.html` 仍需留在根目录。
 
-## 5. 代码演进记录（V1 / V2 / V3 / V4）
+### V5.1 五文件模块化部署
+
+V5.1 由 [`code/v5_desk_station/`](./code/v5_desk_station/) 下 5 个文件组成，全部保存到 MicroPython 设备根目录：
+
+| 文件 | 职责 |
+| --- | --- |
+| [`v5_desk_station.py`](./code/v5_desk_station/v5_desk_station.py) | 主程序：160MHz 超频、传感器、HTTP 服务、按键与主循环 |
+| [`net.py`](./code/v5_desk_station/net.py) | Wi-Fi、NTP、室外天气、BTC / ETH 行情、Bark 推送 |
+| [`ui.py`](./code/v5_desk_station/ui.py) | 4 页 OLED 绘制与屏幕电源 |
+| [`setup.py`](./code/v5_desk_station/setup.py) | 仅在连不上 Wi-Fi 时加载的 AP 配网门户 |
+| [`index.html`](./code/v5_desk_station/index.html) | 手机局域网总控台页面 |
+
+部署步骤：
+
+1. 先清理板子上的旧文件，**仅保留** `boot.py` 与 `lib/`（OLED 驱动在 `lib/` 中）。
+2. 如需固定城市，编辑 `v5_desk_station.py` 中的 `LAT` / `LON`。默认值为北京（`39.9042`，`116.4074`）。`DEF_SSID` / `DEF_PASS` 可保持占位符，连不上网时会自动开热点配网；也可改成自己的 **2.4GHz** Wi-Fi。
+3. 在 Thonny 中分别打开上述 5 个文件，对每个文件执行 `文件` → `另存为` → 选择 **MicroPython 设备**，保存到板子根目录，文件名保持不变。
+4. 在 Thonny 中运行 `v5_desk_station.py`。连上 Wi-Fi 后，串口会打印面板地址，形如 `Web Panel: http://192.168.x.x`。
+5. 调试通过后，可把 `v5_desk_station.py` 另存一份为板上的 `main.py`，上电即可自启。其余 4 个文件仍需留在根目录。
+
+**Bark 配置要点**：在手机总控台填写推送地址 `http://api.day.app/你的Key/ESP8266_Dry_Alert`。必须使用纯 HTTP，把 Bark 默认 `https` 里的 `s` 去掉。板子只会请求以 `http://` 开头的地址。
+
+## 5. 代码演进记录（V1 / V2 / V3 / V4 / V5.1）
 
 | 版本 | 文件 | 功能 |
 | --- | --- | --- |
@@ -114,8 +138,9 @@ V4 由两个文件组成，都要放到板子根目录：
 | V2 | [`code/v2_trend_chart.py`](./code/v2_trend_chart.py) | 三页界面：大字实时值、湿度折线图、温湿度极值。短按 FLASH 翻页，长按约 1.2 秒复位统计。湿度低于 35% 时标题闪烁，板载蓝灯同步提示 |
 | V3 | [`code/v3_weather_station.py`](./code/v3_weather_station.py) | 连接 Wi-Fi，NTP 校时，每 10 分钟拉取室外温湿度，OLED 显示室内外数据、时间与开窗 / 加湿建议。短按 FLASH 立即刷新室外天气 |
 | V4 | [`code/v4_web_dashboard.py`](./code/v4_web_dashboard.py) + [`code/index.html`](./code/index.html) | 手机局域网 Web 监控面板：Flash 历史曲线、远程熄屏、在线调阈值。完全复用 V3 的硬件接线与 `schematic.png` |
+| V5.1 | [`code/v5_desk_station/`](./code/v5_desk_station/) 下 5 个文件 | 满血桌面智能工作站（All-in-One，160MHz 超频模块化版）：4 页 OLED、AP 配网、夜间熄屏、手机总控台、Bark 低湿推送。完全复用同一套硬件接线与 `schematic.png` |
 
-建议按 V1 → V2 → V3 → V4 顺序验证：V1 确认 OLED 与 DHT11 接线，V2 确认按键与显示逻辑，V3 再配置网络，V4 最后部署双文件面板。
+建议按 V1 → V2 → V3 → V4 → V5.1 顺序验证：V1 确认 OLED 与 DHT11 接线，V2 确认按键与显示逻辑，V3 再配置网络，V4 部署双文件面板，V5.1 最后部署五文件桌面工作站。
 
 ### V4：手机局域网 Web 监控面板（Flash 历史曲线 + 远程熄屏 + 在线调阈值）
 
@@ -136,6 +161,37 @@ V4 不改接线。板子连上 2.4GHz Wi-Fi 后，在局域网内用手机打开
 
 V3 / V4 保存为 `main.py` 之前，务必先填好 2.4GHz Wi-Fi 与城市经纬度。V4 还要确认板上已有 `index.html`。
 
+### V5.1：满血桌面智能工作站（All-in-One，160MHz 超频模块化版）
+
+V5.1 完全复用同一套硬件接线与 `schematic.png`。程序启动时执行 `machine.freq(160000000)`，把 ESP8266 主频提到 160MHz；代码按职责拆成多个小模块，避免单文件过大导致编译阶段 `MemoryError`。
+
+全部功能：
+
+- **4 页 OLED 交互**：第 1 页电子宠物表情 + 室内温湿度；第 2 页室内外气象对比；第 3 页 25 分钟专注番茄钟；第 4 页 BTC / ETH 实时行情。
+- **FLASH 键**：短按切换页面；长按约 1.2 秒触发动作。番茄钟页长按开始 / 暂停，其余页长按切换 OLED 熄屏 / 点亮。
+- **AP 热点无感配网**：连不上已保存的 Wi-Fi 时，板子开启热点 `ESP-Desk-Setup`，手机连接后打开 `192.168.4.1` 填写 2.4GHz 账号，保存后自动重启。
+- **夜间自动熄屏**：NTP 校时成功且开启夜间模式后，`23:00–07:00` 自动熄屏；期间可用按键或网页临时点亮。
+- **手机局域网总控台**：查看室内外温湿度、BTC / ETH、番茄钟，切换 OLED 页面，控制屏幕 / 蓝灯 / 夜间模式，调节低湿阈值；页面底部显示实时 Free RAM、Uptime，以及 Flash 历史曲线。
+- **iPhone Bark 低湿远程推送**：湿度低于阈值时向 Bark 发送通知，正文带实时温湿度；同一告警有 1 小时防刷屏冷却。
+
+OLED 第 1 页实测：电子宠物表情、室内 `T:27C` / `H:20%`，湿度偏低时显示 `DRY! H2O`，板载蓝灯同步提示：
+
+![V5.1 OLED 电子宠物页](./photos/v5_oled_pet.jpg)
+
+OLED 第 4 页实测：BTC / ETH 现价与 24 小时涨跌幅：
+
+![V5.1 OLED 币价行情页](./photos/v5_oled_crypto.jpg)
+
+手机局域网总控台实测：室内 `27°C` / `17%`，室外 `-1°C` / `38%`，底部显示 `Free RAM: 16.8 KB` 与运行时长，并保留 Flash 历史曲线：
+
+![V5.1 手机局域网总控台](./photos/v5_web_panel.jpg)
+
+iPhone Bark 低湿推送实测：通知标题为 `ESP8266_Dry_Alert`，正文带实时温湿度，例如 `Test_27C_16pct`：
+
+![V5.1 iPhone Bark 低湿推送](./photos/v5_bark_push.jpg)
+
+V5.1 保存为 `main.py` 之前，确认板上已有 `net.py`、`ui.py`、`setup.py` 与 `index.html`。城市经纬度按需修改；Wi-Fi 可用 AP 配网写入 `wifi.json`，不必把真实密码写进仓库源码。
+
 ## 6. 踩坑与调试记录
 
 本次搭建中实际遇到、并已核对过的问题：
@@ -154,5 +210,11 @@ V3 / V4 保存为 `main.py` 之前，务必先填好 2.4GHz Wi-Fi 与城市经�
 
 5. **V4 网页能打开，但数据一直停在读取中，或 Thonny 提示内存不足**  
    ESP8266 可用 RAM 很小，大段 HTML 不宜写进 `.py`；HTTP 请求头也要读完再回包。这几类问题的现象、根因与解法见 [通用排错指南](../00-common/troubleshooting.md)。
+
+6. **V5 / V5.1 单文件过大，编译阶段直接 `MemoryError`**  
+   把全部功能写进一个超过约 10 KB 的 `.py` 后，即便跳过 Thonny `%Run -c` 直接 `import`，片上 AST 编译器仍可能把约 30 KB RAM 用尽。解法是拆成 `net.py` / `ui.py` / `setup.py` 与主程序，并在每次 `import` 后 `gc.collect()`。详见 [通用排错指南](../00-common/troubleshooting.md)。
+
+7. **Bark 推送发不出去，或通知正文没有温湿度**  
+   ESP8266 侧使用纯 HTTP 的 `http://api.day.app/...`，并把标题、正文放在路径段里。详见 [通用排错指南](../00-common/troubleshooting.md)。
 
 更多通用说明见 [通用排错指南](../00-common/troubleshooting.md) 与 [DHT11 速查卡](../00-common/components/dht11.md)。

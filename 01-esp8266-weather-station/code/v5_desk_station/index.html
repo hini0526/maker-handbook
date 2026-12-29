@@ -1,0 +1,108 @@
+<!doctype html><html lang="zh"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>ESP8266 桌面工作站</title><style>
+body{font-family:-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:14px}
+.box{max-width:480px;margin:auto}.card{background:#1e293b;border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px}.col{flex:1;background:#0f172a;border-radius:10px;padding:10px;text-align:center}
+.val{font-size:24px;font-weight:700;margin:3px 0}.sub{font-size:12px;color:#94a3b8}
+.up{color:#34d399}.dn{color:#f87171}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin:9px 0}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+button{background:#3b82f6;color:#fff;border:0;border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer}
+button.off{background:#334155}
+input[type=range]{width:140px}input[type=text]{width:100%;box-sizing:border-box;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:7px;margin-top:6px}
+svg{width:100%;height:155px;background:#0f172a;border-radius:10px}
+</style></head><body><div class="box">
+<div class="card">
+  <div style="display:flex;justify-content:space-between"><b>ESP8266 桌面工作站</b><span id="tm" class="sub">--:--</span></div>
+  <div class="row" style="margin-top:10px">
+    <div class="col"><div class="sub">室内温度</div><div id="it" class="val">--</div></div>
+    <div class="col"><div class="sub">室内湿度</div><div id="ih" class="val">--</div></div>
+  </div>
+  <div id="st" class="sub" style="margin-top:8px;text-align:center">读取中...</div>
+</div>
+<div class="card">
+  <b>BTC / ETH 实时行情</b>
+  <div class="row" style="margin-top:8px">
+    <div class="col"><div class="sub">BTC/USDT</div><div id="bp" class="val" style="font-size:18px">--</div><div id="bc" class="sub">--</div></div>
+    <div class="col"><div class="sub">ETH/USDT</div><div id="ep" class="val" style="font-size:18px">--</div><div id="ec" class="sub">--</div></div>
+  </div>
+</div>
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <b>专注番茄钟</b><span id="pm" style="font-size:20px;font-weight:700">25:00</span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button style="flex:1" id="pbtn" onclick="act('/api/pomo?op=tog')">开始 / 暂停</button>
+    <button class="off" onclick="act('/api/pomo?op=rst')">重置</button>
+  </div>
+</div>
+<div class="card">
+  <b>屏幕切页与硬件控制</b>
+  <div class="tabs">
+    <button id="pg0" onclick="act('/api/set?page=0')">电子宠物</button>
+    <button id="pg1" onclick="act('/api/set?page=1')">气象对比</button>
+    <button id="pg2" onclick="act('/api/set?page=2')">番茄钟</button>
+    <button id="pg3" onclick="act('/api/set?page=3')">币价行情</button>
+  </div>
+  <div class="ctl" style="margin-top:12px"><span>OLED 屏幕</span><button id="bo" onclick="tog('oled')">--</button></div>
+  <div class="ctl"><span>低湿蓝灯</span><button id="bl" onclick="tog('led')">--</button></div>
+  <div class="ctl"><span>夜间自动熄屏 (23-07点)</span><button id="bn" onclick="tog('night')">--</button></div>
+  <div class="ctl"><span>低湿阈值 <b id="hv">35</b>%</span><input id="hr" type="range" min="10" max="80" value="35" oninput="hv.innerText=this.value" onchange="act('/api/set?humi_low='+hr.value)"></div>
+</div>
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <b>历史曲线 (Flash)</b><button class="off" style="padding:4px 9px;font-size:12px" onclick="if(confirm('清空历史？'))act('/api/clear')">清空</button>
+  </div>
+  <svg id="ch" viewBox="0 0 320 145"></svg>
+  <div id="sys" class="sub" style="margin-top:8px;text-align:center">Free RAM: -- KB · Uptime: --</div>
+</div>
+<div class="card">
+  <b>低湿手机推送 (可选 HTTP GET / Bark)</b>
+  <input id="hk" type="text" placeholder="如 http://api.day.app/你的Key/ESP8266_Dry_Alert">
+  <div class="row" style="margin-top:8px">
+    <button style="flex:1" onclick="act('/api/set?hook='+encodeURIComponent(hk.value))">保存推送地址</button>
+    <button class="off" onclick="act('/api/push_test')">测试</button>
+  </div>
+</div></div><script>
+let S={};
+async function load(){
+  const r=await fetch('/api/status');S=await r.json();
+  tm.innerText=S.time+(S.out_t!=null?` · 室外 ${Math.round(S.out_t)}°C ${Math.round(S.out_h)}%`:'');
+  it.innerText=S.in_t!=null?S.in_t+'°C':'--';
+  ih.innerText=S.in_h!=null?S.in_h+'%':'--';
+  st.innerHTML=(S.in_h!=null&&S.in_h<S.humi_low)?'<span class="dn">湿度偏低，建议开加湿器</span>':'<span class="up">室内湿度正常</span>';
+  bp.innerText=S.btc_p?('$'+S.btc_p):'Offline';
+  bc.innerHTML=S.btc_c!=null?`<span class="${S.btc_c>=0?'up':'dn'}">${S.btc_c>=0?'+':''}${S.btc_c}%</span>`:'--';
+  ep.innerText=S.eth_p?('$'+S.eth_p):'Offline';
+  ec.innerHTML=S.eth_c!=null?`<span class="${S.eth_c>=0?'up':'dn'}">${S.eth_c>=0?'+':''}${S.eth_c}%</span>`:'--';
+  const m=String(Math.floor(S.pomo_s/60)).padStart(2,'0'),s=String(S.pomo_s%60).padStart(2,'0');
+  pm.innerText=`${m}:${s}`;pbtn.innerText=S.pomo_r?'暂停番茄钟':'开始番茄钟';
+  for(let i=0;i<4;i++)document.getElementById('pg'+i).className=(S.page===i?'':'off');
+  bo.innerText=S.oled_on?'已开启':'已熄屏';bo.className=S.oled_on?'':'off';
+  bl.innerText=S.led_on?'已开启':'已关闭';bl.className=S.led_on?'':'off';
+  bn.innerText=S.night?'已开启':'已关闭';bn.className=S.night?'':'off';
+  hr.value=S.humi_low;hv.innerText=S.humi_low;
+  if(document.activeElement!==hk)hk.value=S.hook||'';
+  sys.innerText=`Free RAM: ${(S.ram/1024).toFixed(1)} KB · Uptime: ${Math.floor(S.up/60)} min`;
+  draw(S.history||[],S.humi_low);
+}
+function draw(h,low){
+  const s=ch;if(!h.length){s.innerHTML='<text x="115" y="75" fill="#64748b" font-size="13">暂无历史数据</text>';return;}
+  const W=300,H=115,ox=10,oy=12,n=h.length;
+  const x=i=>ox+(n==1?W/2:i*W/(n-1));
+  const yt=v=>oy+H-(Math.max(0,Math.min(50,v))/50)*H;
+  const yh=v=>oy+H-(Math.max(0,Math.min(100,v))/100)*H;
+  let pt='',ph='';
+  h.forEach((d,i)=>{pt+=`${x(i).toFixed(1)},${yt(d[1]).toFixed(1)} `;ph+=`${x(i).toFixed(1)},${yh(d[2]).toFixed(1)} `;});
+  const ly=yh(low).toFixed(1);
+  s.innerHTML=`<line x1="10" y1="${ly}" x2="310" y2="${ly}" stroke="#f87171" stroke-dasharray="4" opacity=".6"/>
+  <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${ph}"/>
+  <polyline fill="none" stroke="#fb923c" stroke-width="2" points="${pt}"/>
+  <text x="10" y="140" fill="#64748b" font-size="10">${h[0][0]}</text>
+  <text x="275" y="140" fill="#64748b" font-size="10">${h[n-1][0]}</text>`;
+}
+async function act(u){await fetch(u);load();}
+function tog(k){const v=k=='oled'?S.oled_on:(k=='led'?S.led_on:S.night);act(`/api/set?${k}=${v?0:1}`);}
+load();setInterval(load,4000);
+</script></body></html>

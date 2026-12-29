@@ -6,7 +6,7 @@
 
 | 编号 | 项目 | 主控 | 语言 | 核心器件 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| 01 | [室内外联网气象站](./01-esp8266-weather-station/README.md) | NodeMCU ESP8266 | MicroPython | DHT11 + 0.96" OLED | 已完成 |
+| 01 | [室内外联网气象站](./01-esp8266-weather-station/README.md) | NodeMCU ESP8266 | MicroPython | DHT11 + 0.96" OLED | 已完成至 V5.1 |
 | 02 | 规划中 | — | — | — | 规划中 |
 
 ## 快速入口
