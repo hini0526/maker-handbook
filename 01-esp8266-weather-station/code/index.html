@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP8266 温湿度面板</title><style>
+body{font-family:-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:16px}
+.box{max-width:480px;margin:auto}
+.card{background:#1e293b;border-radius:14px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:12px}.col{flex:1;background:#0f172a;border-radius:10px;padding:12px;text-align:center}
+.val{font-size:28px;font-weight:700;margin:4px 0}.sub{font-size:12px;color:#94a3b8}
+.warn{color:#f87171}.ok{color:#34d399}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+button{background:#3b82f6;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+button.off{background:#475569}
+input[type=range]{width:150px}svg{width:100%;height:170px;background:#0f172a;border-radius:10px}
+</style></head><body><div class="box">
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <b>室内环境监控</b><span id="tm" class="sub">--:--</span>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <div class="col"><div class="sub">室内温度</div><div id="it" class="val">--</div></div>
+    <div class="col"><div class="sub">室内湿度</div><div id="ih" class="val">--</div></div>
+  </div>
+  <div id="st" class="sub" style="margin-top:10px;text-align:center">读取中...</div>
+</div>
+<div class="card">
+  <b>手机远程控制</b>
+  <div class="ctl"><span>OLED 屏幕显示</span><button id="bo" onclick="tog('oled')">--</button></div>
+  <div class="ctl"><span>低湿蓝灯提醒</span><button id="bl" onclick="tog('led')">--</button></div>
+  <div class="ctl">
+    <span>低湿阈值 <b id="hv">35</b>%</span>
+    <input id="hr" type="range" min="10" max="80" value="35" oninput="hv.innerText=this.value" onchange="saveH()">
+  </div>
+</div>
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <b>历史曲线 (Flash)</b><button class="off" style="padding:4px 10px;font-size:12px" onclick="clr()">清空</button>
+  </div>
+  <svg id="ch" viewBox="0 0 320 150"></svg>
+  <div class="sub" style="margin-top:6px">橙线: 温度(°C) &nbsp; 蓝线: 湿度(%) &nbsp; 虚线: 报警阈值</div>
+</div></div><script>
+let S={};
+async function load(){
+  const r=await fetch('/api/status');S=await r.json();
+  tm.innerText=S.time+(S.out_t!=null?` · 室外 ${Math.round(S.out_t)}°C ${Math.round(S.out_h)}%`:'');
+  it.innerText=S.in_t!=null?S.in_t+'°C':'--';
+  ih.innerText=S.in_h!=null?S.in_h+'%':'--';
+  const dry=S.in_h!=null&&S.in_h<S.humi_low;
+  st.innerHTML=dry?'<span class="warn">湿度偏低，建议开加湿器</span>':'<span class="ok">室内湿度正常</span>';
+  bo.innerText=S.oled_on?'已开启 (点此熄屏)':'已熄屏 (点此开启)';bo.className=S.oled_on?'':'off';
+  bl.innerText=S.led_on?'已开启 (点此关闭)':'已关闭 (点此开启)';bl.className=S.led_on?'':'off';
+  hr.value=S.humi_low;hv.innerText=S.humi_low;
+  draw(S.history||[],S.humi_low);
+}
+function draw(h,low){
+  const s=ch;if(!h.length){s.innerHTML='<text x="115" y="80" fill="#64748b" font-size="13">暂无历史数据</text>';return;}
+  const W=300,H=120,ox=10,oy=15,n=h.length;
+  const x=i=>ox+(n==1?W/2:i*W/(n-1));
+  const yt=v=>oy+H-(Math.max(0,Math.min(50,v))/50)*H;
+  const yh=v=>oy+H-(Math.max(0,Math.min(100,v))/100)*H;
+  let pt='',ph='';
+  h.forEach((d,i)=>{pt+=`${x(i).toFixed(1)},${yt(d[1]).toFixed(1)} `;ph+=`${x(i).toFixed(1)},${yh(d[2]).toFixed(1)} `;});
+  const ly=yh(low).toFixed(1);
+  s.innerHTML=`<line x1="10" y1="${ly}" x2="310" y2="${ly}" stroke="#f87171" stroke-dasharray="4" opacity=".6"/>
+  <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${ph}"/>
+  <polyline fill="none" stroke="#fb923c" stroke-width="2" points="${pt}"/>
+  <text x="10" y="146" fill="#64748b" font-size="10">${h[0][0]}</text>
+  <text x="275" y="146" fill="#64748b" font-size="10">${h[n-1][0]}</text>`;
+}
+async function tog(k){
+  const q=k=='oled'?`oled=${S.oled_on?0:1}`:`led=${S.led_on?0:1}`;
+  await fetch('/api/set?'+q);load();
+}
+async function saveH(){await fetch('/api/set?humi_low='+hr.value);load();}
+async function clr(){if(confirm('清空 Flash 历史记录？')){await fetch('/api/clear');load();}}
+load();setInterval(load,5000);
+</script></body></html>
