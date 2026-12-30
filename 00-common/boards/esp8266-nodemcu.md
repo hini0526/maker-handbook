@@ -1,19 +1,19 @@
 # NodeMCU ESP8266 引脚速查
 
-本卡对应仓库项目 01 使用的 **NodeMCU（ESP8266MOD，CP2102 USB 转串口）**。板上丝印是 `D0`–`D8`，MicroPython 里要用 **GPIO 编号**。
+本卡对应仓库项目 01、项目 02 使用的 **NodeMCU（ESP8266MOD，CP2102 USB 转串口）**。板上丝印是 `D0`–`D8`，MicroPython 里要用 **GPIO 编号**。项目 01 与项目 02 的 02 号板会复用部分丝印，接线时按各自项目文档区分。
 
 ## 丝印与 GPIO 对照
 
 | 丝印 | GPIO | 本手册常用用途 | 备注 |
 | --- | --- | --- | --- |
-| D0 | GPIO16 | 一般空闲 | 可做普通 IO；深度睡眠唤醒脚，不适合当中断键 |
-| D1 | GPIO5 | **I2C SCL** | 推荐接 OLED `SCL` |
-| D2 | GPIO4 | **I2C SDA** | 推荐接 OLED `SDA` |
+| D0 | GPIO16 | 项目 02 的 TB6612 `AIN2` | 可做普通 IO；深度睡眠唤醒脚，不适合当中断键 |
+| D1 | GPIO5 | 项目 01：**I2C SCL**；项目 02：风扇 `PWMA` | 项目 01 推荐接 OLED `SCL` |
+| D2 | GPIO4 | 项目 01：**I2C SDA**；项目 02：TB6612 `AIN1` | 项目 01 推荐接 OLED `SDA` |
 | D3 | GPIO0 | 板载 **FLASH** 键 | 按下为低电平；上电时必须为高 |
 | D4 | GPIO2 | 板载蓝色 LED | **低电平点亮**；上电时必须为高 |
-| D5 | GPIO14 | DHT11 DATA | 项目 01 默认数据脚 |
-| D6 | GPIO12 | 普通 IO | |
-| D7 | GPIO13 | 普通 IO | |
+| D5 | GPIO14 | 项目 01：DHT11 DATA；项目 02：可选舵机 `SIG` | 项目 01 默认数据脚 |
+| D6 | GPIO12 | 项目 02：反射红外 `DO` | 普通 IO |
+| D7 | GPIO13 | 项目 02：有源蜂鸣器 `I/O` | 普通 IO |
 | D8 | GPIO15 | 普通 IO | 上电时必须为低，板上已下拉 |
 | RX | GPIO3 | 串口接收 | 调试占用，尽量不要接外设 |
 | TX | GPIO1 | 串口发送 | 调试占用，尽量不要接外设 |
@@ -71,6 +71,7 @@ ESP8266 GPIO 为 **3.3V**。DHT11 上拉、OLED 供电、杜邦线信号都接�
 - 不要把 5V 模块的信号脚直接接到 GPIO。
 - NodeMCU 的 `VIN` / `5V` 来自 USB，只适合给明确需要 5V 的模块供电。
 - 共地：外设 `GND` 必须接到板子 `GND`。
+- 项目 02 的风扇和可选舵机启动电流较大。电机 5V 请改由外部电源提供，并与 NodeMCU 共地；TB6612FNG 的 `STBY` 必须接到 `3V3`。详见 [项目 02 文档](../../02-dual-nodemcu-desktop-manager/README.md)。
 
 ## 内存与主频
 
@@ -93,3 +94,4 @@ print(machine.freq())    # 确认当前主频，单位 Hz
 - [面包板与电阻色环](../breadboard-and-resistors.md)
 - [MicroPython 调试速查](../micropython-cheatsheet.md)
 - [通用排错指南](../troubleshooting.md)
+- [项目 02：双 NodeMCU 局域网桌面物理智能管家](../../02-dual-nodemcu-desktop-manager/README.md)
