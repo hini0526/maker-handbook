@@ -11,5 +11,8 @@
 - **01 ESP8266 温湿度与桌面工作站**
   - [项目文档](/01-esp8266-weather-station/README.md)
 
+- **02 双 NodeMCU 桌面物理智能管家**
+  - [项目文档](/02-dual-nodemcu-desktop-manager/README.md)
+
 - **项目模板**
   - [新项目文档模板](/_template/README.md)

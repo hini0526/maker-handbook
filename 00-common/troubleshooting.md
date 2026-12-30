@@ -79,6 +79,30 @@ V5.1 在满功能桌面工作站上同时用了下面四项，用来稳住刷新
 - **路径段，不是查询参数**：Bark 读取的是路径 `/Key/标题/正文`。把实时温湿度拼进路径，通知正文才会显示当前温度和湿度。使用 `?msg=` 这类查询参数时，正文不会按预期出现在通知里。
 - **示例格式**：`http://api.day.app/你的Key/ESP8266_Dry_Alert`。把 `你的Key` 换成 Bark App 里显示的设备 Key。
 
+## 12. 新 ESP8266 板载 FM25Q32，烧录后红色乱码并反复重启
+
+- **现象**：新 NodeMCU 烧录 MicroPython 后，Thonny 持续刷红色乱码并反复重启。串口启动信息里能看到 `Manufacturer: d8` / `Device: 4016`。
+- **根因**：这块板的 Flash 芯片是 FM25Q32，容量 4MB。默认烧录参数与该芯片不匹配时，固件无法正常启动。
+- **解法**：在 Thonny 安装固件界面打开 **Show install options**，将 `Flash mode` 设为 `dout`，`Flash size` 设为 `detect`，再重新安装。项目 02 的双板调试中核对过这一组参数。
+
+## 13. 两块 CP2102 NodeMCU 同时插入 macOS，Thonny 转圈
+
+- **现象**：两块 CP2102 NodeMCU 同时插上 Mac 后，串口驱动卡住，Thonny 出现彩虹圈，无法稳定连接。
+- **根因**：两路 USB 转串口同时枚举时，macOS 侧容易卡住。
+- **解法**：烧录和调试时电脑只连接当前这块板，另一块改用充电器供电。换板前先在 Thonny 中断开，再拔插 USB。
+
+## 14. 电机启动后 USB 掉电，报 `[Errno 6] Device not configured`
+
+- **现象**：风扇或舵机一开始转，NodeMCU 掉电重启，Thonny 提示 `[Errno 6] Device not configured`。
+- **根因**：电机从 NodeMCU `VIN` 取电，启动电流把 USB 供电拉垮。
+- **解法**：电机 5V 改由外部 USB 转 TTL 模块或 5V/2A 充电器提供；拔掉 `VIN` 到 5V 轨的跳线；外部电源地与 NodeMCU `GND` 共地。逻辑器件仍使用 `3V3`。项目 02 的风扇执行站按此方式供电。
+
+## 15. `main.py` 运行中，Thonny 无法打开 MicroPython 设备文件列表
+
+- **现象**：板上 `main.py` 正在跑时，Thonny 打不开设备文件列表，也无法另存新文件。
+- **根因**：主循环占住了解释器，Thonny 发不出文件操作请求。
+- **解法**：先点红色 **Stop** 或按 `Ctrl+C`。停不下来时按板上 **RST**，再点 Stop，等 Shell 出现 `>>>` 后再操作文件。详见 [MicroPython 调试速查](./micropython-cheatsheet.md)。
+
 ## 相关速查
 
 - [NodeMCU ESP8266 引脚速查](./boards/esp8266-nodemcu.md)
@@ -86,3 +110,4 @@ V5.1 在满功能桌面工作站上同时用了下面四项，用来稳住刷新
 - [0.96 寸 OLED SSD1306](./components/oled-ssd1306.md)
 - [面包板与电阻色环](./breadboard-and-resistors.md)
 - [MicroPython 调试速查](./micropython-cheatsheet.md)
+- [项目 02：双 NodeMCU 局域网桌面物理智能管家](../02-dual-nodemcu-desktop-manager/README.md)

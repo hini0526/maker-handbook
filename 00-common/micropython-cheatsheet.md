@@ -25,6 +25,8 @@ print(os.listdir())
 
 根目录常见文件：`boot.py`、`main.py`、`lib/`、`index.html`。V5.1 还应看到 `net.py`、`ui.py`、`setup.py`。
 
+若 `main.py` 正在运行，Thonny 可能打不开 MicroPython 设备文件列表。先点红色 **Stop** 或按 `Ctrl+C`；停不下来时按 **RST** 再点 Stop，等 Shell 出现 `>>>` 后再列出文件。
+
 ### 删除会开机自启的 main.py
 
 调试阶段如果旧程序死循环，Thonny 可能停不下来。先删掉板上的 `main.py`：
@@ -114,3 +116,4 @@ Thonny 提示 `TimeoutError: Backend did not respond in time` 或 `Could not int
 - [NodeMCU ESP8266 引脚速查](./boards/esp8266-nodemcu.md)
 - [0.96 寸 OLED SSD1306](./components/oled-ssd1306.md)
 - [项目 01：室内外联网气象站](../01-esp8266-weather-station/README.md)
+- [项目 02：双 NodeMCU 局域网桌面物理智能管家](../02-dual-nodemcu-desktop-manager/README.md)
