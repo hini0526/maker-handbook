@@ -14,5 +14,8 @@
 - **02 双 NodeMCU 桌面物理智能管家**
   - [项目文档](/02-dual-nodemcu-desktop-manager/README.md)
 
+- **03 单板 AI 桌面量化管家 V6**
+  - [项目文档](/03-ai-quant-desk-butler/README.md)
+
 - **项目模板**
   - [新项目文档模板](/_template/README.md)

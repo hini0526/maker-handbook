@@ -24,6 +24,7 @@
 4. 运行 [`v1_basic_monitor.py`](./01-esp8266-weather-station/code/v1_basic_monitor.py)，确认 OLED 显示室内温湿度。
 5. 再按 V2 → V3 → V4 → V5.1 逐步加上按键、联网、手机面板和桌面工作站。
 6. 项目 01 跑通后，可继续做 [项目 02 双 NodeMCU 局域网桌面物理智能管家](./02-dual-nodemcu-desktop-manager/README.md)：01 号板负责感知与决策，02 号板驱动风扇、红外手势和蜂鸣器。
+7. 若只保留一块 NodeMCU，可改做 [项目 03 单板 AI 桌面量化管家 V6](./03-ai-quant-desk-butler/README.md)：01 号板增加 D7 蜂鸣器，Mac 本机网页按 15 分钟 EMA 规则盯盘，并用 Gemini 对话控制桌面硬件。
 
 接线或读数异常时，先查 [通用排错指南](./00-common/troubleshooting.md) 和 [面包板与电阻色环](./00-common/breadboard-and-resistors.md)。
 
@@ -33,6 +34,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 01 | [室内外联网气象站](./01-esp8266-weather-station/README.md) | NodeMCU ESP8266 | MicroPython | DHT11 + 0.96" OLED | 已完成至 V5.1 |
 | 02 | [双 NodeMCU 局域网桌面物理智能管家](./02-dual-nodemcu-desktop-manager/README.md) | NodeMCU ESP8266 ×2 | MicroPython | TB6612FNG + 直流风扇 + 反射红外 + 有源蜂鸣器 | 已完成 |
+| 03 | [单板 AI 桌面量化管家 V6](./03-ai-quant-desk-butler/README.md) | NodeMCU ESP8266 + macOS | MicroPython / Python | 0.96" OLED + DHT11 + D7 有源蜂鸣器 + Mac 本机网页 | 已完成 |
 
 ## 00-common 速查卡
 
